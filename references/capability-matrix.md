@@ -40,7 +40,11 @@ Zweck: Einordnung, was für den Skill sofort sinnvoll ist, was später als Tool 
 - Mögliche Tool-Aktionen:
   - `list_tasks`
   - `get_task`
+  - `update_task`
   - `close_task`
+  - `reopen_task`
+  - `delete_task`
+  - `comments` (`add`, `update`, `delete`, `list`)
 
 ### Quick-Add-Kapselung
 - Priorität: hoch
@@ -70,9 +74,9 @@ Zweck: Einordnung, was für den Skill sofort sinnvoll ist, was später als Tool 
 - Warum noch nicht zuerst: für lokalen Agentenbetrieb oft nicht nötig
 
 ### Kommentare, Uploads, Activity, Backups, Workspaces
-- Priorität: niedrig bis mittel
-- Nutzen: je nach späterem Workflow
-- Warum noch nicht zuerst: nicht Kern unseres ersten Todoist-Flows
+- Priorität: mittel (Comments CRUD aktiv via `scripts/comments.py`; REST-Attachments via `file_attachment` dokumentiert)
+- Nutzen: Kommentare mit `--marker`/`--upsert` und mehrzeiligem UTF-8-Support sind im Skill umgesetzt
+- Lokale Folge-Dateien: `comments.md`
 
 ## Nicht blind einplanen
 

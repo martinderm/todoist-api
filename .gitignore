@@ -7,5 +7,11 @@ secrets.json
 # OS/editor artifacts
 .DS_Store
 
-# Workspace lock (volatile)
+# Workspace lock and harness directories
+/.agents/
+/.opencode/
 .agents/session.lock
+
+# Python bytecode
+__pycache__/
+*.py[cod]

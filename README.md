@@ -5,7 +5,7 @@ Kompakter Skill für Todoist-Workflows rund um Tasks, Projects, Quick Add, Sync 
 ## Inhalt
 
 - [SKILL.md](SKILL.md): Arbeitsregeln und Einsatzbereich des Skills
-- [scripts/](scripts/): wiederverwendbare Node-Skripte für Todoist API
+- [scripts/](scripts/): wiederverwendbare Python-3-Skripte (Stdlib-only) für die Todoist API v1
 - [references/](references/): kuratierte Fachreferenzen zur Todoist-Doku
 - [docs/system-map/README.md](docs/system-map/README.md): ICM System-Map (Repository-Katalog für Änderungen)
 
@@ -41,7 +41,7 @@ Wichtig:
 
 ## Voraussetzungen
 
-- Node.js (empfohlen: aktuelles LTS oder neuer)
+- Python 3.10+ (Stdlib-only, keine pip-Abhängigkeiten)
 - Secrets in einer der folgenden Dateien (in dieser Reihenfolge geprüft, pro erkanntem Workspace-Root zuerst):
   - `<workspace>/.agents/secrets.json`
   - `<workspace>/secrets.json`
@@ -70,21 +70,24 @@ Akzeptierte Fallback-Felder für bestehende Setups: `token`, `accessToken`.
 
 ## Schnellstart
 
-Vom Repo-Root [skills/todoist-api](skills/todoist-api):
+Vom Repo-Root:
 
 ```bash
-node scripts/list-projects.mjs --limit 10
-node scripts/list-tasks.mjs --limit 10
-node scripts/quick-add-task.mjs --text "Review project plan tomorrow 10am #Inbox"
-node scripts/sync-resources.mjs --resources projects,items,sections,labels
-node scripts/create-tasks.mjs --file tasks.json
-node scripts/create-section.mjs --name "MM Support" --project-id <project-id> --find-or-create
+python -B scripts/list_projects.py --limit 10
+python -B scripts/list_tasks.py --limit 10 --all --compact
+python -B scripts/quick_add_task.py --text "Review project plan tomorrow 10am #Inbox"
+python -B scripts/sync_resources.py --resources projects,items,sections,labels
+python -B scripts/create_tasks.py --file tasks.json
+python -B scripts/create_section.py --name "MM Support" --project-id <project-id> --find-or-create
+python -B scripts/update_task.py --task-id <task-id> --due-string "tomorrow"
+python -B scripts/close_task.py --task-id <task-id>
+python -B scripts/comments.py list --task-id <task-id> --all
 ```
 
 Tests (netzfrei, ohne API-Token):
 
 ```bash
-node --test "tests/**/*.mjs"
+python -B -m unittest discover -s tests -p "test_todoist_*.py" -v
 ```
 
 ## Mistral Cloud (Connector)
