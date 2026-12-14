@@ -34,6 +34,7 @@ Bereits lokal kuratiert:
 - Auth: `references/auth.md`
 - Sync: `references/sync.md`
 - Tasks und Quick Add: `references/tasks.md`
+- Comments: `references/comments.md`
 - Projects: `references/projects.md`
 - Sections: `references/sections.md`
 - Idempotenz, Limits & Errors: `references/limits-and-errors.md`
@@ -178,22 +179,32 @@ Vorgehen:
 
 ## Wiederverwendbare Skripte
 
-Aktuelle Skripte:
-- `list-projects.mjs`
+Aktuelle Python-3-Skripte (Stdlib-only, kanonischer JSON-Envelope `{action, success, state, message, data, error}`, Exit-Codes `0`/`1`/`2`):
+- `list_projects.py`
   - listet Projects mit optionalen Filtern und Cursor-Pagination
-- `list-tasks.mjs`
-  - listet Tasks mit typischen Filtern (`--project-id`, `--section-id`, `--label`, `--filter`)
-- `get-task.mjs`
+- `list_tasks.py`
+  - listet Tasks mit typischen Filtern (`--project-id`, `--section-id`, `--label`, `--filter`, `--all`, `--compact`)
+- `get_task.py`
   - lädt ein einzelnes Task-Objekt
-- `create-section.mjs`
-  - legt eine Section in einem bestehenden Projekt an; mit `--find-or-create` wird zuerst `GET /sections?project_id=` (paginiert) auf Namensgleichheit geprüft und eine existierende Section zurückgegeben statt ein Duplikat anzulegen
-- `create-task.mjs`
-  - legt eine Task strukturiert per REST an (`project_id`, `section_id`, `description`, Priorität)
-- `create-tasks.mjs`
-  - legt mehrere Tasks aus einem JSON-Array an (`--file <tasks.json>` oder `--stdin`; Felder `content` Pflicht, `description`, `project_id`, `section_id`, `priority`, `deadline_date`, `due_string`); erstellt sequenziell in Eingabereihenfolge, sammelt Einzelfehler pro Index im Envelope (`created`, `failed_count`, `results`, `failed`) und fährt fort; exit 0 bei Teilerfolg, exit 1 bei Totalversagen
-- `quick-add-task.mjs`
-  - erstellt eine Task über Quick Add
-- `sync-resources.mjs`
+- `create_section.py`
+  - legt eine Section in einem bestehenden Projekt an; mit `--find-or-create` wird zuerst `GET /sections?project_id=` (paginiert, max. 20 Seiten) auf Namensgleichheit geprüft und eine existierende Section zurückgegeben statt ein Duplikat anzulegen
+- `create_task.py`
+  - legt eine Task strukturiert per REST an (`--content`, `--description`, `--project-id`, `--section-id`, `--parent-id`, `--priority`, `--due-string`, `--due-date`, `--due-lang`, `--deadline-date`, `--labels` als Top-Level-v1-Felder)
+- `create_tasks.py`
+  - legt mehrere Tasks aus einem JSON-Array an (`--file <tasks.json>` oder `--stdin`; Felder `content` Pflicht, `description`, `project_id`, `section_id`, `parent_id`, `priority`, `deadline_date`, `due_string`, `due_date`, `due_lang`, `labels`); erstellt sequenziell in Eingabereihenfolge, sammelt Einzelfehler pro Index im Envelope (`created`, `failed_count`, `results`, `failed`) und fährt fort; exit 0 bei Teilerfolg, exit 1 bei Totalversagen
+- `update_task.py`
+  - aktualisiert Task-Felder (`POST /tasks/{id}`) und/oder verschiebt den Task (`POST /tasks/{id}/move` bei `--project-id`, `--section-id`, `--parent-id`)
+- `close_task.py`
+  - schließt einen Task (`POST /tasks/{id}/close`)
+- `reopen_task.py`
+  - öffnet einen geschlossenen Task wieder (`POST /tasks/{id}/reopen`)
+- `delete_task.py`
+  - löscht einen Task (`DELETE /tasks/{id}`); ohne `--yes` Dry-Run ohne API-Call
+- `comments.py`
+  - Comments-CRUD (`add`, `update`, `delete --yes`, `list`) inkl. `--marker`, `--upsert` und mehrzeiligem `--content-file <path|->`
+- `quick_add_task.py`
+  - erstellt eine Task über Quick Add (`POST /tasks/quick`)
+- `sync_resources.py`
   - führt einen `/sync`-Abruf für ausgewählte Ressourcen aus
 
 ## Sicherheits- und Qualitätsregeln

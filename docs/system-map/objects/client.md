@@ -3,32 +3,32 @@ type: object
 cluster: adapter
 universe: live
 status: verified
-entity: scripts/_todoist-client.mjs
-verified_at: 2026-09-30
-revision: 4f9918092a1eadfdd9d53dd0049cb07a4b7af510
+entity: scripts/_todoist_client.py
+verified_at: 2026-12-14
+revision: 436eb69640d5c31c50c735fef4f534e2cb6bda10
 ---
 
 # Client
 
-Gemeinsamer REST-/Sync-Client, Secrets-Resolvierung und Ausgabe-Envelope für alle Skripte.
+Gemeinsamer Python-3-REST-/Sync-Client (Stdlib-only), Secrets-Resolvierung, Token-Redaction und kanonischer JSON-Envelope für alle Skripte.
 
 ## Why this shape
-Auth, Endpoint und Fehlerausgabe an einer Stelle; CLI-Skripte bleiben dünne Adapter.
+Auth, Endpoint, HTTP-Fehlerbehandlung, Secret-Redaction und Envelope-Format an einer Stelle; CLI-Skripte bleiben dünne Adapter ohne externe Dependencies.
 
 ## Shape
-REST-Requests laufen über `todoistRequest` (Base `https://api.todoist.com/api/v1`, Bearer-API-Token, Query-Builder schließt `undefined`/`null`/`''` aus) und Sync-Abrufe über `todoistSync` (POST `/sync` als `application/x-www-form-urlencoded` mit `sync_token` und `resource_types`-JSON). Das Token wird über `resolveToken` ermittelt: mit Injektion `secrets` (Test-Pfad, `resolveAccount`-Feldfolge `apiToken` → `token` → `accessToken`, Fehler `missing_account_ref`/`missing_api_token:<account>`), sonst über `loadApiToken` (Argument oder erster Key in `integrations.todoist.accounts`). `loadSecretsJson(candidatePaths = candidateSecretsPaths())` (exportiert für Test-Injektion) wählt den **ersten Kandidaten, dessen Dokument Todoist-Credentials** (`integrations.todoist.accounts` mit mindestens einem Eintrag) **enthält**; Kandidaten ohne Todoist-Anteil werden übersprungen. Enthält kein existierender Kandidat Todoist-Credentials, wird das erste existierende Dokument geliefert, sodass `loadApiToken` weiterhin `missing_account_ref` wirft. Bei einem Match wird der Scan beendet — späteres, ungültiges JSON in Restkandidaten wird dann nicht gelesen; ohne Match listet `missing_secrets_file:<tried>` alle Kandidaten. Workspace-Erkennung (`resolveWorkspaceRoot`, exportiert) nutzt `WORKSPACE_ROOT`-Env, logisches PWD, CWD-Ancestors und zwei Skriptherleitungen (`scriptRoot` 2-up für Skill-in-skills-Layout, `deepScriptRoot` 3-up mit `.agents`-Basename-Schutz für Nestierung); ein Kandidat gilt als Root, wenn `settings.json`, `AGENTS.md`, `.agents` oder `secrets.json` direkt darin liegt. `candidateSecretsPaths` bildet pro Root `.agents/secrets.json` und `secrets.json`, danach `REPO_ROOT/secrets.json` und `~/.openclaw/secrets.json` (dedupliziert). `todoistRequest`/`todoistSync` akzeptieren optional `fetchImpl = fetch` und `secrets` (Default-Pfad byteidentisch ohne Injektion); bei HTTP-Fehlern (`http_<status>`) hängt der Fehler-Body am Error-Objekt; `printError` gibt einen JSON-Envelope `{ok:false,error,status,body}` auf stderr, `printJson` den Erfolgs-Envelope auf stdout. `assertServerId` weist leere IDs und `tmp-`-Platzhalter fail-loud ab (`placeholder_id_not_allowed`).
+REST-Requests laufen über `request_json` (Base `https://api.todoist.com/api/v1`, `urllib.request`, Bearer-API-Token, 204/empty-body-Handling) und Sync-Abrufe über `todoist_sync` (`POST /sync` als `application/x-www-form-urlencoded`). `resolve_token` / `load_api_token` nutzen `load_secrets_json` mit der Kandidatenkette `.agents/secrets.json` → `secrets.json` (pro erkanntem Workspace-Root via `WORKSPACE_ROOT`, `PWD`, CWD-Ancestors, `SKILL_ROOT`) → `REPO_ROOT/secrets.json` → `~/.openclaw/secrets.json` (erstes Dokument mit `integrations.todoist.accounts` gewinnt; Token-Feldfolge `apiToken` → `token` → `accessToken`). `assert_server_id` weist leere IDs und `tmp-`-Platzhalter fail-loud mit `TodoistValidationError` (Exit 2) ab. `make_envelope` und `error_envelope` erzeugen den kanonischen Envelope `{action, success, state, message, data, error}` (`#3`) mit rekursiver Token-Redaction (`sanitize_text` / `sanitize_value`). `run_cli` mappt `TodoistValidationError` auf Exit 2, `TodoistApiError` / `TodoistError` auf Exit 1.
 
-- [scripts/_todoist-client.mjs](../../../scripts/_todoist-client.mjs) — `scripts/_todoist-client.mjs:41` (looksLikeWorkspaceRoot), `scripts/_todoist-client.mjs:50` (candidateWorkspaceRoots), `scripts/_todoist-client.mjs:77` (resolveWorkspaceRoot), `scripts/_todoist-client.mjs:82` (candidateSecretsPaths), `scripts/_todoist-client.mjs:95` (hasTodoistCredentials), `scripts/_todoist-client.mjs:100` (loadSecretsJson), `scripts/_todoist-client.mjs:131` (resolveAccount), `scripts/_todoist-client.mjs:145` (loadApiToken), `scripts/_todoist-client.mjs:166` (resolveToken), `scripts/_todoist-client.mjs:199` (todoistRequest), `scripts/_todoist-client.mjs:227` (todoistSync), `scripts/_todoist-client.mjs:255` (assertServerId)
+- [scripts/_todoist_client.py](../../../scripts/_todoist_client.py) — `resolve_workspace_root`, `candidate_secrets_paths`, `load_secrets_json`, `load_api_token`, `resolve_token`, `assert_server_id`, `make_envelope`, `error_envelope`, `request_json`, `todoist_sync`, `run_cli`
 
 ## Connected to
 [CLI](cli.md), [Todoist-Schema](todoist-schema.md), [Sync](sync.md), [Qualität](quality.md). Prozesse: [api-call](../processes/api-call.md), [sync-call](../processes/sync-call.md).
 
 ## If you change this
-- **Hits:** Alle Skripte unter `scripts/`, Secret-Regressionen in `tests/` (registry-smoke), Dokumentation der Secret-Konvention in README/SKILL.md.
+- **Hits:** Alle Python-Skripte unter `scripts/`, Client-/CLI-Regressionen in `tests/test_todoist_client.py` und `tests/test_todoist_cli.py`, Dokumentation der Secret-Konvention in README/SKILL.md.
 - **Does not hit:** Kuratierte `references/`-Inhalte; Todoist-API-Verhalten selbst.
 
 ## Surfaces
-Die Endpunkte sind extern (Todoist); alle Skripte importieren die Exporte dieses Moduls (`loadSecretsJson` und `resolveWorkspaceRoot` exportiert für Test-Injektion). Secrets liegen in Workspace-Konfigurationsdateien außerhalb des Repos.
+Die Endpunkte sind extern (Todoist); alle Skripte importieren `scripts/_todoist_client.py`. Secrets liegen ausschließlich in Konfigurationsdateien außerhalb des Repos.
 
 ## See
-Secret-Pfade und deren Reihenfolge: `candidateSecretsPaths` in [scripts/_todoist-client.mjs](../../../scripts/_todoist-client.mjs) — `scripts/_todoist-client.mjs:82`. Secret-Konvention: [references/auth.md](../../../references/auth.md). Secret-Regressionen: [tests/registry-smoke.mjs](../../../tests/registry-smoke.mjs). [Änderungsrouting](../effects/CONTEXT.md).
+Secret-Konvention: [references/auth.md](../../../references/auth.md). Client-Tests: [tests/test_todoist_client.py](../../../tests/test_todoist_client.py). [Änderungsrouting](../effects/CONTEXT.md).
